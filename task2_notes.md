@@ -83,3 +83,11 @@ more water. This is a direct causal dose-response relationship between
 the amount of water and the model's decision. The Warbler also drifts
 towards "waterbird" (0.00 -> 0.06), i.e. the background shifts the
 output even for a bird with strong class features.
+
+## Robustness check: preprocessing
+The checkpoint stores only the normalisation, not the resize/crop used in
+training. The customer images were also evaluated with the standard
+Waterbirds evaluation transform (resize 256 + center crop 224) and with a
+horizontal flip. All five predictions are identical under all three
+variants (Gull P(waterbird) <= 0.06), so the findings do not depend on the
+preprocessing choice.

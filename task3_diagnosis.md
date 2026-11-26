@@ -9,6 +9,7 @@
 | Bird only | Gull and Albatross alone -> landbird | H3 (partly) |
 | 5x5 background swap | Gull and Albatross correct on water, wrong on land; background eta^2 = 20.8%, p = 1.2e-6 | H1 |
 | Dose-response | Gull/Albatross switch to "waterbird" at 60% / 70% water, bird unchanged | H1 |
+| Preprocessing check | Identical predictions under 3 preprocessing variants | robustness |
 
 ## Verdict on the hypotheses
 - H1 (background shortcut) - SUPPORTED. The background has a large,
@@ -48,12 +49,21 @@ overconfident: it reports P ~ 1.00 for its wrong predictions.
   would have revealed the problem before deployment.
 
 ## Limitations
-- Only five customer images; composites contain small inpainting and
-  blending artifacts.
-- Background blending creates synthetic scenes; however, the effect was
-  consistent across all 6 land/water background pairs.
+- Only five customer images; the experiments multiply them into 25
+  background-swap and 330 dose-response composites, but birds and
+  backgrounds come from the same five scenes.
+- The 25 composites are not independent samples from a population, so the
+  ANOVA p-values are indicative; the main evidence is the effect size
+  (eta^2 = 20.8% for the background).
+- Inpainting and blending leave visible artifacts; they do not drive the
+  prediction on their own, since Tern and Pelican keep their class on all
+  backgrounds.
+- H2 could not be tested directly because the internal test set was not
+  provided.
+- Predictions are identical under three preprocessing variants, so the
+  unknown training preprocessing does not affect the conclusions.
 
-## Recommendation (beyond the scope of the forensic analysis)
+## Recommendation (not part of this analysis - the model was not modified or retrained)
 Evaluate per group (bird type x background) and report worst-group
 accuracy; retrain with group-balanced data, background augmentation or
 Group DRO.
