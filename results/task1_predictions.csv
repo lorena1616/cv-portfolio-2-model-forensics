@@ -1,0 +1,6 @@
+image,true,background,predicted,p_waterbird
+Cape May Warbler,landbird,land,landbird,0.0
+Common Tern,waterbird,water,waterbird,1.0
+Slaty Backed Gull,waterbird,land,landbird,0.001
+Sooty Albatross,waterbird,land,landbird,0.001
+White Pelican,waterbird,water,waterbird,1.0

@@ -1,0 +1,4 @@
+factor,sum_sq,df,F,p_value,eta_squared
+bird,1100.52,4,89.38,9.82e-11,0.758
+background,302.13,4,24.54,1.17e-06,0.208
+residual,49.25,16,,,0.034

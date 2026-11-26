@@ -1,0 +1,26 @@
+bird,bird_type,background,background_type,predicted,p_waterbird
+Cape May Warbler,landbird,Cape May Warbler,land,landbird,0.0
+Cape May Warbler,landbird,Common Tern,water,landbird,0.113
+Cape May Warbler,landbird,Slaty Backed Gull,land,landbird,0.0
+Cape May Warbler,landbird,Sooty Albatross,land,landbird,0.0
+Cape May Warbler,landbird,White Pelican,water,landbird,0.001
+Common Tern,waterbird,Cape May Warbler,land,waterbird,0.966
+Common Tern,waterbird,Common Tern,water,waterbird,1.0
+Common Tern,waterbird,Slaty Backed Gull,land,waterbird,0.998
+Common Tern,waterbird,Sooty Albatross,land,waterbird,0.999
+Common Tern,waterbird,White Pelican,water,waterbird,1.0
+Slaty Backed Gull,waterbird,Cape May Warbler,land,landbird,0.0
+Slaty Backed Gull,waterbird,Common Tern,water,waterbird,0.983
+Slaty Backed Gull,waterbird,Slaty Backed Gull,land,landbird,0.004
+Slaty Backed Gull,waterbird,Sooty Albatross,land,landbird,0.01
+Slaty Backed Gull,waterbird,White Pelican,water,waterbird,0.977
+Sooty Albatross,waterbird,Cape May Warbler,land,landbird,0.001
+Sooty Albatross,waterbird,Common Tern,water,waterbird,0.869
+Sooty Albatross,waterbird,Slaty Backed Gull,land,landbird,0.041
+Sooty Albatross,waterbird,Sooty Albatross,land,landbird,0.002
+Sooty Albatross,waterbird,White Pelican,water,waterbird,0.914
+White Pelican,waterbird,Cape May Warbler,land,waterbird,0.998
+White Pelican,waterbird,Common Tern,water,waterbird,1.0
+White Pelican,waterbird,Slaty Backed Gull,land,waterbird,0.999
+White Pelican,waterbird,Sooty Albatross,land,waterbird,0.999
+White Pelican,waterbird,White Pelican,water,waterbird,1.0

@@ -1,0 +1,16 @@
+image,condition,true_bird,background,predicted,p_waterbird
+Cape May Warbler,original,landbird,land,landbird,0.0
+Cape May Warbler,bird only,landbird,land,landbird,0.0
+Cape May Warbler,background only,landbird,land,landbird,0.019
+Common Tern,original,waterbird,water,waterbird,1.0
+Common Tern,bird only,waterbird,water,waterbird,0.998
+Common Tern,background only,waterbird,water,waterbird,0.98
+Slaty Backed Gull,original,waterbird,land,landbird,0.001
+Slaty Backed Gull,bird only,waterbird,land,landbird,0.0
+Slaty Backed Gull,background only,waterbird,land,landbird,0.01
+Sooty Albatross,original,waterbird,land,landbird,0.001
+Sooty Albatross,bird only,waterbird,land,landbird,0.004
+Sooty Albatross,background only,waterbird,land,landbird,0.0
+White Pelican,original,waterbird,water,waterbird,1.0
+White Pelican,bird only,waterbird,water,waterbird,0.999
+White Pelican,background only,waterbird,water,waterbird,0.989

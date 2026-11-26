@@ -1,0 +1,6 @@
+image,predicted,bird_area,cam_energy_on_bird,ratio
+Cape May Warbler,landbird,0.087,0.227,2.6
+Common Tern,waterbird,0.086,0.185,2.16
+Slaty Backed Gull,landbird,0.102,0.299,2.93
+Sooty Albatross,landbird,0.144,0.383,2.66
+White Pelican,waterbird,0.122,0.302,2.47
