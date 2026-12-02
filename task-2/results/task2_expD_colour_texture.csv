@@ -1,0 +1,76 @@
+bird,bird_type,texture,colour,variant,p_waterbird
+Cape May Warbler,landbird,land,land,original,0.0
+Cape May Warbler,landbird,land,none,grayscale,0.001
+Cape May Warbler,landbird,land,water,colour-swapped,0.002
+Cape May Warbler,landbird,water,water,original,0.113
+Cape May Warbler,landbird,water,none,grayscale,0.029
+Cape May Warbler,landbird,water,land,colour-swapped,0.008
+Cape May Warbler,landbird,land,land,original,0.0
+Cape May Warbler,landbird,land,none,grayscale,0.0
+Cape May Warbler,landbird,land,water,colour-swapped,0.0
+Cape May Warbler,landbird,land,land,original,0.0
+Cape May Warbler,landbird,land,none,grayscale,0.0
+Cape May Warbler,landbird,land,water,colour-swapped,0.0
+Cape May Warbler,landbird,water,water,original,0.001
+Cape May Warbler,landbird,water,none,grayscale,0.001
+Cape May Warbler,landbird,water,land,colour-swapped,0.057
+Common Tern,waterbird,land,land,original,0.966
+Common Tern,waterbird,land,none,grayscale,0.997
+Common Tern,waterbird,land,water,colour-swapped,0.956
+Common Tern,waterbird,water,water,original,1.0
+Common Tern,waterbird,water,none,grayscale,1.0
+Common Tern,waterbird,water,land,colour-swapped,1.0
+Common Tern,waterbird,land,land,original,0.998
+Common Tern,waterbird,land,none,grayscale,0.999
+Common Tern,waterbird,land,water,colour-swapped,1.0
+Common Tern,waterbird,land,land,original,0.999
+Common Tern,waterbird,land,none,grayscale,1.0
+Common Tern,waterbird,land,water,colour-swapped,1.0
+Common Tern,waterbird,water,water,original,1.0
+Common Tern,waterbird,water,none,grayscale,1.0
+Common Tern,waterbird,water,land,colour-swapped,1.0
+Slaty Backed Gull,waterbird,land,land,original,0.0
+Slaty Backed Gull,waterbird,land,none,grayscale,0.267
+Slaty Backed Gull,waterbird,land,water,colour-swapped,0.203
+Slaty Backed Gull,waterbird,water,water,original,0.983
+Slaty Backed Gull,waterbird,water,none,grayscale,0.99
+Slaty Backed Gull,waterbird,water,land,colour-swapped,0.552
+Slaty Backed Gull,waterbird,land,land,original,0.004
+Slaty Backed Gull,waterbird,land,none,grayscale,0.003
+Slaty Backed Gull,waterbird,land,water,colour-swapped,0.001
+Slaty Backed Gull,waterbird,land,land,original,0.01
+Slaty Backed Gull,waterbird,land,none,grayscale,0.022
+Slaty Backed Gull,waterbird,land,water,colour-swapped,0.249
+Slaty Backed Gull,waterbird,water,water,original,0.977
+Slaty Backed Gull,waterbird,water,none,grayscale,0.942
+Slaty Backed Gull,waterbird,water,land,colour-swapped,0.996
+Sooty Albatross,waterbird,land,land,original,0.001
+Sooty Albatross,waterbird,land,none,grayscale,0.01
+Sooty Albatross,waterbird,land,water,colour-swapped,0.066
+Sooty Albatross,waterbird,water,water,original,0.869
+Sooty Albatross,waterbird,water,none,grayscale,0.317
+Sooty Albatross,waterbird,water,land,colour-swapped,0.322
+Sooty Albatross,waterbird,land,land,original,0.041
+Sooty Albatross,waterbird,land,none,grayscale,0.026
+Sooty Albatross,waterbird,land,water,colour-swapped,0.019
+Sooty Albatross,waterbird,land,land,original,0.002
+Sooty Albatross,waterbird,land,none,grayscale,0.0
+Sooty Albatross,waterbird,land,water,colour-swapped,0.073
+Sooty Albatross,waterbird,water,water,original,0.914
+Sooty Albatross,waterbird,water,none,grayscale,0.435
+Sooty Albatross,waterbird,water,land,colour-swapped,0.957
+White Pelican,waterbird,land,land,original,0.998
+White Pelican,waterbird,land,none,grayscale,1.0
+White Pelican,waterbird,land,water,colour-swapped,0.999
+White Pelican,waterbird,water,water,original,1.0
+White Pelican,waterbird,water,none,grayscale,1.0
+White Pelican,waterbird,water,land,colour-swapped,1.0
+White Pelican,waterbird,land,land,original,0.999
+White Pelican,waterbird,land,none,grayscale,0.999
+White Pelican,waterbird,land,water,colour-swapped,1.0
+White Pelican,waterbird,land,land,original,0.999
+White Pelican,waterbird,land,none,grayscale,1.0
+White Pelican,waterbird,land,water,colour-swapped,1.0
+White Pelican,waterbird,water,water,original,1.0
+White Pelican,waterbird,water,none,grayscale,1.0
+White Pelican,waterbird,water,land,colour-swapped,1.0

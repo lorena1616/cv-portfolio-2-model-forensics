@@ -1,5 +1,22 @@
 # Task 1 - Initial Inspection and Hypothesis Formation
 
+[Back to overview](../README.md) | Next: [Task 2 - Forensic analysis](../task-2/README.md)
+
+## Model predictions on the customer images
+
+![Predictions](figures/task1_predictions.png)
+
+| Image | True class | Background | Prediction | P(waterbird) |
+|---|---|---|---|---:|
+| Cape May Warbler | landbird | land | landbird | 0.00 |
+| Common Tern | waterbird | water | waterbird | 1.00 |
+| Slaty-backed Gull | waterbird | land | **landbird** | 0.00 |
+| Sooty Albatross | waterbird | land | **landbird** | 0.00 |
+| White Pelican | waterbird | water | waterbird | 1.00 |
+
+Ground truth follows from the species in the file name; the background type
+was determined by visual inspection. Table: [`figures/task1_predictions.csv`](figures/task1_predictions.csv).
+
 ## Observations
 - The model is correct on 3/5 customer images, but its prediction matches
   the *background* type (water vs. land) in 5/5 images.

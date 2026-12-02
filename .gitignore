@@ -3,3 +3,8 @@ __pycache__/
 *.pt
 .DS_Store
 results/step*
+step*.py
+forensics_utils.py
+check_checkpoint.py
+Start.py
+*.zip
