@@ -1,0 +1,5 @@
+group,type,n_composites,correct,accuracy,ci95_low,ci95_high
+landbird on land,typical,3,3,1.0,0.438,1.0
+landbird on water,atypical,2,2,1.0,0.342,1.0
+waterbird on land,atypical,12,6,0.5,0.254,0.746
+waterbird on water,typical,8,8,1.0,0.676,1.0

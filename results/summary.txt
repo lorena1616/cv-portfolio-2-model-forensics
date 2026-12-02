@@ -4,5 +4,7 @@ Grad-CAM ratio (energy on bird / bird area): Cape May Warbler 2.6, Common Tern 2
 Background only (no bird): classified by background type 5/5
 ANOVA eta^2: bird 75.8% (p=9.82e-11), background 20.8% (p=1.17e-06)
 Dose-response switch points: Cape May Warbler never, Common Tern 0%, Slaty Backed Gull 60%, Sooty Albatross 70%, White Pelican 0%
+Occlusion ratio (evidence on bird / bird area): Cape May Warbler 3.13, Common Tern 2.1, Slaty Backed Gull 3.54, Sooty Albatross 1.86, White Pelican 3.07
+Evaluation shift (from swap composites): expected accuracy 50% typical -> 87.5%, 60% typical -> 90.0%, 95% typical -> 98.8%, 100% typical -> 100.0%
 
-Diagnosis: the model relies on a spurious background correlation (water -> waterbird, land -> landbird). For atypical birds the background decides the prediction.
+Diagnosis: the model relies partly on a spurious background correlation (water -> waterbird, land -> landbird). Bird features dominate for typical birds; for less typical birds the background can override them.

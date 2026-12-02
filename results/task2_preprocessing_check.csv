@@ -1,0 +1,6 @@
+image,resize 224 (used),resize 256 + crop 224,resize 224 + h-flip
+Cape May Warbler,landbird (0.00),landbird (0.00),landbird (0.00)
+Common Tern,waterbird (1.00),waterbird (1.00),waterbird (1.00)
+Slaty Backed Gull,landbird (0.00),landbird (0.01),landbird (0.06)
+Sooty Albatross,landbird (0.00),landbird (0.00),landbird (0.00)
+White Pelican,waterbird (1.00),waterbird (1.00),waterbird (1.00)
