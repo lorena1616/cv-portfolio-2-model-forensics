@@ -44,6 +44,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
+import tempfile
 from itertools import product
 from pathlib import Path
 
@@ -127,9 +129,40 @@ def save_csv(rows: list[dict], filename: str, folder: Path | None = None) -> Non
         writer.writerows(rows)
 
 
-def save_figure(fig, filename: str, folder: Path | None = None) -> None:
-    """Save a figure as PNG (default folder: task-2/results)."""
-    fig.savefig((folder or RESULTS_DIR) / filename, dpi=150, bbox_inches="tight")
+def save_figure(fig, filename: str, folder: Path | None = None) -> Path:
+    """Render to a fresh file, then replace the output after a complete save."""
+    target = (folder or RESULTS_DIR) / filename
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Avoid Pillow opening an existing PNG in w+b mode on Windows. Close
+    # the temporary handle before Matplotlib opens it, then replace atomically.
+    fd, temporary = tempfile.mkstemp(prefix=f"{target.stem}_", suffix=".png", dir=target.parent)
+    os.close(fd)
+    retain_temporary = False
+    try:
+        fig.savefig(temporary, format="png", dpi=150, bbox_inches="tight")
+        try:
+            os.replace(temporary, target)
+        except OSError as exc:
+            if not isinstance(exc, PermissionError) and exc.errno != 22:
+                raise
+            # Windows viewers can deny replacement of an open PNG. Keep the
+            # completed render instead of losing it or aborting the analysis.
+            retain_temporary = True
+            print(f"WARNING: Could not replace {target}: {exc}\n"
+                  f"  New figure saved to {temporary}\n"
+                  "  The original figure is unchanged. Close its viewer and rerun "
+                  "to refresh the filename linked by the report.")
+            return Path(temporary)
+        return target
+    except OSError as exc:
+        raise OSError(
+            f"Could not save figure to {target}. Close any app holding this "
+            "output file open and check folder write access. "
+            f"Original error: {exc}"
+        ) from exc
+    finally:
+        if not retain_temporary:
+            Path(temporary).unlink(missing_ok=True)
 
 
 # =============================================================================
@@ -316,6 +349,23 @@ def task2_gradcam(model, device, data) -> list[dict]:
     return rows
 
 
+def task2_blank_controls(model, device) -> list[dict]:
+    """Test class preference without a bird or any land/water scene."""
+    rows = []
+    for name, colour in [("neutral gray 128", np.array([128, 128, 128], dtype=np.uint8)),
+                         ("bird-only fill colour", GRAY)]:
+        image = np.broadcast_to(colour, (IMG_SIZE, IMG_SIZE, 3)).copy()
+        pred, probs = predict(model, image, device)
+        rows.append({"control": name, "rgb": "/".join(map(str, colour)),
+                     "predicted": pred, "p_landbird": float(probs[0]),
+                     "p_waterbird": float(probs[1])})
+    save_csv(rows, "task2_blank_controls.csv")
+    print("\n[Task 2] Blank controls (no bird or scene; not accuracy measurements)")
+    for row in rows:
+        print(f"  {row['control']}: {row['predicted']}, P(landbird)={row['p_landbird']:.6f}")
+    return rows
+
+
 def task2_isolation(model, device, data) -> list[dict]:
     """Experiment A - original vs. bird only (gray) vs. background only."""
     conditions = ["original", "bird only", "background only"]
@@ -494,8 +544,8 @@ def task2_occlusion(model, device, data) -> list[dict]:
         img = np.array(d["image"])
         pred, probs = predict(model, img, device)
         k = int(probs.argmax())
-        p = np.clip(probs[k], 1e-6, 1 - 1e-6)
-        base = np.log(p / (1 - p))
+        sign = 1 if k == 1 else -1
+        base = sign * _logodds(model, [img], device)[0]
 
         heat = np.zeros((IMG_SIZE, IMG_SIZE))
         count = np.zeros((IMG_SIZE, IMG_SIZE))
@@ -507,9 +557,9 @@ def task2_occlusion(model, device, data) -> list[dict]:
                 batch.append(to_input(occluded, device))
                 coords.append((y, x))
         with torch.no_grad():
-            out = torch.softmax(model(torch.cat(batch)), dim=1)[:, k].cpu().numpy()
-        out = np.clip(out, 1e-6, 1 - 1e-6)
-        drops = base - np.log(out / (1 - out))
+            logits = model(torch.cat(batch))
+            out = (logits[:, k] - logits[:, 1 - k]).cpu().numpy()
+        drops = base - out
         for (y, x), drop in zip(coords, drops):
             heat[y:y + OCC_PATCH, x:x + OCC_PATCH] += drop
             count[y:y + OCC_PATCH, x:x + OCC_PATCH] += 1
@@ -567,8 +617,8 @@ def task2_evaluation_shift(swap_rows: list[dict], preds: list[dict]) -> dict:
     on land), its expected per-class accuracy is
         acc_class(rho) = rho * acc(typical group) + (1 - rho) * acc(atypical group).
     Sweeping rho shows how strongly the reported accuracy depends on the
-    bird/background correlation of the evaluation data. Uncertainty band:
-    Wilson 95% intervals of the group accuracies.
+    bird/background correlation of the evaluation data. These reused scenes
+    support descriptive results, not population confidence intervals.
     """
     groups = {}
     for r in swap_rows:
@@ -580,38 +630,28 @@ def task2_evaluation_shift(swap_rows: list[dict], preds: list[dict]) -> dict:
     other_bg = {"waterbird": "land", "landbird": "water"}
     group_rows = []
     for (bird, bg), (k, n) in sorted(groups.items()):
-        lo, hi = wilson_ci(k, n)
         group_rows.append({"group": f"{bird} on {bg}",
                            "type": "typical" if typical_bg[bird] == bg else "atypical",
                            "n_composites": n, "correct": int(k),
-                           "accuracy": round(k / n, 3),
-                           "ci95_low": round(lo, 3), "ci95_high": round(hi, 3)})
+                           "accuracy": round(k / n, 3)})
     save_csv(group_rows, "task2_evaluation_shift_groups.csv")
 
-    def acc(bird, bg, which=0):
+    def acc(bird, bg):
         k, n = groups[(bird, bg)]
-        return [k / n, *wilson_ci(k, n)][which]
+        return k / n
 
     rho = np.linspace(0, 1, 101)
 
-    def curve(bird, which_typ=0, which_atyp=0):
-        return (rho * acc(bird, typical_bg[bird], which_typ)
-                + (1 - rho) * acc(bird, other_bg[bird], which_atyp))
+    def curve(bird):
+        return (rho * acc(bird, typical_bg[bird])
+                + (1 - rho) * acc(bird, other_bg[bird]))
 
     curves = {b: curve(b) for b in typical_bg}
     overall = np.mean([curves[b] for b in typical_bg], axis=0)
-    low = np.mean([curve(b, 1, 1) for b in typical_bg], axis=0)
-    high = np.mean([curve(b, 2, 2) for b in typical_bg], axis=0)
-
-    customer_rho = float(np.mean([typical_bg[i["label"]] == i["background"]
-                                  for i in IMAGES.values()]))
     marks = {"balanced test set": 0.5,
-             "customer images": customer_rho,
              "~95% typical (Waterbirds training, Sagawa et al. 2020)": 0.95}
 
     fig, ax = plt.subplots(figsize=(9, 5.5))
-    ax.fill_between(rho * 100, low, high, alpha=0.15, color="gray",
-                    label="95% uncertainty (Wilson)")
     for bird, c in curves.items():
         ax.plot(rho * 100, c, "--", label=f"{bird} accuracy")
     ax.plot(rho * 100, overall, "k-", linewidth=2, label="mean class accuracy")
@@ -621,11 +661,21 @@ def task2_evaluation_shift(swap_rows: list[dict], preds: list[dict]) -> dict:
         ax.annotate(f"{label}\n{overall[i]:.0%}", (r * 100, overall[i]),
                     textcoords="offset points", xytext=(-10, -38), ha="right",
                     fontsize=8, arrowprops={"arrowstyle": "-", "color": "gray"})
-    # Observed accuracy on the five real customer images, for comparison
+    # Customer classes have different typical shares; keep this comparison
+    # separate from curves that assume the SAME share within each class.
     n_ok = sum(r["predicted"] == r["true"] for r in preds)
-    ax.plot(customer_rho * 100, n_ok / len(preds), "r^", markersize=9,
-            label=f"observed on customer images ({n_ok}/{len(preds)} correct)")
-    ax.set_xlabel("Share of test images with the bird on its typical background (%)")
+    customer_rows = []
+    for bird in typical_bg:
+        subset = [r for r in preds if r["true"] == bird]
+        share = np.mean([r["background"] == typical_bg[bird] for r in subset])
+        estimate = share * acc(bird, typical_bg[bird]) + (1 - share) * acc(bird, other_bg[bird])
+        observed = np.mean([r["predicted"] == bird for r in subset])
+        customer_rows.append({"class": bird, "n_images": len(subset),
+                              "typical_share": float(share),
+                              "composite_based_accuracy": float(estimate),
+                              "observed_accuracy": float(observed)})
+    save_csv(customer_rows, "task2_evaluation_shift_customer.csv")
+    ax.set_xlabel("Typical-background share within each class (same share for both classes, %)")
     ax.set_ylabel("Expected accuracy")
     ax.set_ylim(0, 1.05)
     ax.set_title("Evaluation shift: the same model looks better the more the\n"
@@ -635,7 +685,7 @@ def task2_evaluation_shift(swap_rows: list[dict], preds: list[dict]) -> dict:
     save_figure(fig, "task2_evaluation_shift.png")
 
     points = []
-    for r in [0.5, customer_rho, 0.95, 1.0]:
+    for r in [0.5, 0.95, 1.0]:
         i = int(round(r * 100))
         points.append({"typical_share": round(r, 2),
                        "waterbird_accuracy": round(float(curves["waterbird"][i]), 3),
@@ -644,24 +694,26 @@ def task2_evaluation_shift(swap_rows: list[dict], preds: list[dict]) -> dict:
     save_csv(points, "task2_evaluation_shift_curve.csv")
 
     print("\n[Task 2] Evaluation shift - group accuracy of the 25 swap composites")
-    print(f"  {'Group':22s} {'Type':9s} {'n':>3s} {'Acc':>6s} {'95% CI':>15s}")
+    print(f"  {'Group':22s} {'Type':9s} {'n':>3s} {'Acc':>6s} (descriptive; reused scenes)")
     for g in group_rows:
         print(f"  {g['group']:22s} {g['type']:9s} {g['n_composites']:3d} "
-              f"{g['accuracy']:6.0%}  [{g['ci95_low']:.2f}, {g['ci95_high']:.2f}]")
+              f"{g['accuracy']:6.0%}")
     print(f"  {'Typical share':>14s} {'Waterbird':>10s} {'Landbird':>9s} {'Mean':>6s}")
     for p in points:
         print(f"  {p['typical_share']:14.0%} {p['waterbird_accuracy']:10.1%} "
               f"{p['landbird_accuracy']:9.1%} {p['expected_accuracy']:6.1%}")
-    return {"groups": group_rows, "curve_points": points}
+    estimated_customer = sum(r["n_images"] * r["composite_based_accuracy"] for r in customer_rows) / len(preds)
+    print(f"  Customer composition: composite-based estimate {estimated_customer:.0%}; "
+          f"observed {n_ok / len(preds):.0%}. Different scenes/composites are not interchangeable.")
+    return {"groups": group_rows, "curve_points": points, "customer": customer_rows}
 
 
 def _logodds(model, images: list[np.ndarray], device) -> np.ndarray:
     """log(P(waterbird) / P(landbird)) for a list of uint8 images."""
     with torch.no_grad():
         x = torch.cat([to_input(img, device) for img in images])
-        p = torch.softmax(model(x), dim=1)[:, 1].cpu().numpy()
-    p = np.clip(p, 1e-6, 1 - 1e-6)
-    return np.log(p / (1 - p))
+        logits = model(x)
+    return (logits[:, 1] - logits[:, 0]).cpu().numpy()
 
 
 def _lab_stats(images: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
@@ -846,7 +898,7 @@ def task2_preprocessing_check(model, device) -> list[dict]:
     """
     Robustness check: the checkpoint stores only the normalisation, not the
     resize/crop used in training. The customer images are therefore also
-    evaluated with the standard Waterbirds evaluation transform
+    evaluated with the additional evaluation transform
     (resize 256 + center crop 224) and with a horizontal flip, to verify that
     the findings do not depend on the preprocessing choice.
     """
@@ -879,7 +931,7 @@ def task2_preprocessing_check(model, device) -> list[dict]:
 # Task 3 - Summary for the diagnosis
 # =============================================================================
 def task3_summary(preds, cams, isolation, anova, dose, occlusion,
-                  shift, colour, synthetic) -> None:
+                  shift, colour, synthetic, blank_controls) -> None:
     """Write the key evidence used for the final diagnosis to a text file."""
     n = len(preds)
     acc = sum(r["predicted"] == r["true"] for r in preds)
@@ -894,7 +946,12 @@ def task3_summary(preds, cams, isolation, anova, dose, occlusion,
         f"Customer images: correct {acc}/{n}, prediction = background type {follows_bg}/{n}",
         "Grad-CAM ratio (energy on bird / bird area): "
         + ", ".join(f"{c['image']} {c['ratio']}" for c in cams),
-        f"Background only (no bird): classified by background type {bg_only_ok}/{len(bg_only)}",
+        f"Bird-removed inputs (reflection may remain): classified by background type {bg_only_ok}/{len(bg_only)}",
+        "Blank controls (no bird or scene): "
+        + ", ".join(f"{r['control']} -> {r['predicted']} (P(landbird)={r['p_landbird']:.6f})"
+                    for r in blank_controls),
+        "Landbird findings come from one bird (Cape May Warbler); only two water backgrounds.",
+        "Background occupies approximately 86-91% of each image; attribution shares must be area-normalised.",
         f"ANOVA eta^2: bird {bird_eta['eta_squared']:.1%} (p={bird_eta['p_value']}), "
         f"background {bg_eta['eta_squared']:.1%} (p={bg_eta['p_value']})",
         "Dose-response switch points: "
@@ -917,8 +974,9 @@ def task3_summary(preds, cams, isolation, anova, dose, occlusion,
     lines += [
         "",
         "Diagnosis: the model relies partly on a spurious background "
-        "correlation (water -> waterbird, land -> landbird) and recognises "
-        "the background by its texture rather than its colour. Bird features "
+        "correlation: water scenes can increase waterbird scores. A landbird "
+        "output alone does not demonstrate recognition of land. Scene structure "
+        "contributes beyond a simple colour cue in the tested inputs. Bird features "
         "dominate for typical birds; for less typical birds the background "
         "can override them.",
     ]
@@ -953,6 +1011,7 @@ def main() -> None:
 
     preds = task1_predictions(model, device, data)
     cams = task2_gradcam(model, device, data)
+    blank_controls = task2_blank_controls(model, device)
     isolation = task2_isolation(model, device, data)
     swap_rows, anova = task2_background_swap(model, device, data)
     dose = task2_dose_response(model, device, data)
@@ -962,7 +1021,7 @@ def main() -> None:
     colour = task2_colour_texture(model, device, data)
     synthetic = task2_synthetic_backgrounds(model, device, data)
     task3_summary(preds, cams, isolation, anova, dose, occlusion, shift,
-                  colour, synthetic)
+                  colour, synthetic, blank_controls)
 
     print(f"\nOutputs saved in: {TASK1_DIR}, {RESULTS_DIR} and {TASK3_DIR}")
     if args.show:

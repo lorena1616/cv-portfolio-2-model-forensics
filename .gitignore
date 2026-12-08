@@ -1,10 +1,17 @@
+# Local environment and Python caches
 venv/
 __pycache__/
+*.py[cod]
+
+# Lecturer-provided source bundle and model weights
+Portfolio_2/
 *.pt
-.DS_Store
-results/step*
-step*.py
-forensics_utils.py
-check_checkpoint.py
-Start.py
+*.pth
 *.zip
+
+# Operating-system metadata
+.DS_Store
+__MACOSX/
+
+# Temporary logs
+analysis-run.log

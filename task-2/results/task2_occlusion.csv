@@ -1,6 +1,6 @@
 image,predicted,bird_area,occlusion_share_on_bird,ratio
-Cape May Warbler,landbird,0.087,0.273,3.13
+Cape May Warbler,landbird,0.087,0.274,3.13
 Common Tern,waterbird,0.086,0.18,2.1
 Slaty Backed Gull,landbird,0.102,0.361,3.54
 Sooty Albatross,landbird,0.144,0.267,1.86
-White Pelican,waterbird,0.122,0.375,3.07
+White Pelican,waterbird,0.122,0.371,3.03

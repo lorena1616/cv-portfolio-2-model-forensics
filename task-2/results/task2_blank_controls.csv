@@ -1,0 +1,3 @@
+control,rgb,predicted,p_landbird,p_waterbird
+neutral gray 128,128/128/128,landbird,0.998897910118103,0.0011020130477845669
+bird-only fill colour,124/116/104,landbird,0.9988877177238464,0.001112289959564805

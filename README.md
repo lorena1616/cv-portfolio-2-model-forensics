@@ -1,97 +1,87 @@
-# Assignment 1: Model Forensics - Waterbirds vs. Landbirds
+# Assignment 1: Model forensics
 
-A ResNet-18 classifier separates **waterbirds** from **landbirds**. Internal
-evaluation reported 99% (waterbirds) and 98% (landbirds) accuracy, yet the
-model fails on the customer's images. This assignment investigates what the
-model has actually learned and why its internal evaluation was misleading.
-The model is never modified or retrained: only its inputs are changed, using
-the provided model and the five customer images.
+We investigated a ResNet-18 model that classifies waterbirds and landbirds.
+The internal evaluation reported 99% accuracy for waterbirds and 98% for
+landbirds, but the model misclassifies two of the five customer examples.
+Our aim was to explain those failures without changing or retraining the model.
 
-## Result
+## What we found
 
-**Diagnosis:** the model relies partly on a spurious background correlation
-(water -> waterbird, land -> landbird) and recognises the background by its
-**texture**, not its colour. For typical-looking birds the bird features
-dominate; for less typical birds the background overrides them. Evaluating on
-data with the training correlation hides this failure.
+The model uses both the bird and its surroundings. The Tern, Pelican and
+Warbler keep their predicted class across all five tested backgrounds.
+The Gull and Albatross behave differently: placing the same bird on water
+changes an incorrect landbird prediction into a correct waterbird prediction.
+This supports a background shortcut for these two examples, rather than a
+claim that the model always ignores the bird.
 
-| Key evidence | Result |
+| Experiment | Main result |
 | --- | --- |
-| Customer images | Prediction = background type in 5/5, = bird type in 3/5 |
-| Background only (bird removed) | Still classified by background type in 5/5 (water: P = 0.98-0.99) |
-| 5x5 background swap | Background explains 20.8% of the output variance (eta^2) |
-| Dose-response | Gull / Albatross switch to "waterbird" at 60% / 70% water |
-| Colour vs. texture | Water texture in land colours: P(waterbird) 0.71; land texture in water colours: 0.10 |
-| Evaluation-shift simulation | Waterbird accuracy 97.5% with the training correlation, 75% on a balanced test set |
+| Original images | 3/5 correct; both errors are waterbirds on land |
+| Bird-removed images | Outputs follow the scene type in 5/5; the Pelican reflection remains |
+| Blank controls | Plain gray and the bird-only fill colour both receive about 99.89% landbird confidence |
+| Background swaps | Gull and Albatross flip class; background accounts for 20.8% of variance in the clipped-log-odds ANOVA |
+| Gradual background blend | Gull and Albatross switch at 60% and 70% water, respectively |
+| Colour changes | Scene structure matters beyond a simple blue-colour cue |
+| Evaluation-shift simulation | Composite-based waterbird accuracy is 97.5% at 95% typical backgrounds, versus 75% at 50% |
 
-| Hypothesis | Verdict |
+A landbird prediction on gray does not demonstrate that the model recognised
+land. The swaps provide stronger evidence that scene context affects the
+misclassified birds. The evaluation-shift simulation illustrates how a
+correlated test set could hide this behaviour; the actual internal test set
+was not available, so its composition remains unknown.
+
+These findings apply to five scenes, including just one landbird and two
+water backgrounds. The composites reuse those scenes. ANOVA p-values should
+not be treated as evidence about a wider population.
+
+## Reports and files
+
+| Task | Report |
 | --- | --- |
-| H1 - Background shortcut | Supported (qualified): causal effect of the background texture; the bird dominates for typical birds |
-| H2 - Misleading evaluation | Supported by experiment: high accuracy follows from testing on correlated data |
-| H3 - Bird features / domain shift | Rejected as sole cause; weak bird features decide how much the background matters |
+| 1: Inspection and hypotheses (5 points) | [Predictions, observations and hypotheses](task-1/README.md) |
+| 2: Forensic analysis (6 points) | [Methods, controls, results and interpretation](task-2/README.md) |
+| 3: Diagnosis and verification (4 points) | [Conclusions and limitations](task-3/README.md) |
 
-## Tasks and deliverables
-
-| Task | Points | Deliverable |
-| --- | ---: | --- |
-| 1. Initial inspection and hypothesis formation | 5 | [Predictions, patterns and hypotheses](task-1/README.md) |
-| 2. Design and perform a forensic analysis | 6 | [Eight methods: what they measure, how they test the hypotheses, results, interpretation](task-2/README.md) |
-| 3. Diagnosis and verification | 4 | [Evidence summary, verdicts, why 99% internally, limitations](task-3/README.md) |
-| Implementation | - | [`assignment1_model_forensics.py`](assignment1_model_forensics.py) - one well-structured Python file, organised by task |
-
-## Methods (Task 2)
-
-| # | Method | Type | Question |
-| --- | --- | --- | --- |
-| 1 | Grad-CAM + energy-on-bird ratio | visual + quantitative | Where does the evidence lie? |
-| 2 | Occlusion sensitivity | visual + quantitative | Same, model-agnostic and finer |
-| 3 | Bird only vs. background only | controlled experiment | Can each part alone produce the class? |
-| 4 | 5x5 background swap + two-way ANOVA | controlled experiment | Causal effect of the background |
-| 5 | Dose-response (land -> water blend) | controlled experiment | Does the effect grow with the amount of water? |
-| 6 | Evaluation-shift simulation | quantitative | Can the test-set composition explain 99% / 98%? |
-| 7 | Colour vs. texture | controlled experiment | Which property of the background is used? |
-| 8 | 60 random colour backgrounds + permutation test | controlled experiment | Is it a simple colour cue? |
-| - | Preprocessing check | robustness | Do results depend on resize / crop? |
-
-## Project structure
+The analysis is implemented in `assignment1_model_forensics.py`.
+`waterbirds_model.py` is the supplied model loader. Results are organised as follows:
 
 ```text
-assignment1_model_forensics.py   Full pipeline (Tasks 1-3), one file
-waterbirds_model.py              Model loader (provided)
-requirements.txt
-images/                          Five customer images (provided)
-models/                          Checkpoint provenance (the checkpoint itself stays local)
-task-1/                          Report; figures/ holds the predictions
-task-2/                          Report; results/ holds all figures, tables and bird masks
-task-3/                          Diagnosis report and the generated evidence summary
-tests/                           Unit tests for the helper functions
+images/            Five customer images
+models/            Checkpoint provenance and verification details
+task-1/figures/    Original predictions and figure
+task-2/results/    Experiment CSVs, figures and cached bird masks
+task-3/summary.txt Generated summary of the evidence
+tests/             Unit and regression tests
 ```
 
-## Setup and reproduction
+## Run the analysis
 
-Place `waterbirds_erm_resnet18_biased.pt` (provided by the lecturer, see
-[models/README.md](models/README.md)) in this folder, then:
+Place the lecturer's `waterbirds_erm_resnet18_biased.pt` next to the analysis
+script. The checkpoint stays local; its expected hash is in
+[models/README.md](models/README.md).
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python assignment1_model_forensics.py
 ```
 
-| Step | Command | Output |
-| --- | --- | --- |
-| Tests | `python -m unittest discover -s tests -v` | 11 checks of statistics, image manipulation and model output |
-| Full analysis | `python assignment1_model_forensics.py` | `task-1/figures/`, `task-2/results/`, `task-3/summary.txt` |
-| With figures on screen | `python assignment1_model_forensics.py --show` | Same, plus interactive windows |
+If the environment is already active, start with the tests or the analysis
+command. Use `python assignment1_model_forensics.py --show` to display the
+figures as well as saving them.
 
-Bird masks are cached in `task-2/results/masks/`, so the Mask R-CNN segmenter
-runs only once. All random steps use seed 42.
+The script regenerates the outputs in the folders above. Bird masks are
+cached, so the segmentation model only needs to run when a mask is missing.
+Random steps use seed 42. On Windows, close any result images before rerunning.
+If a viewer prevents a figure from being replaced, the script saves a new
+file with a unique name and prints its path. The report's image link will
+still refer to the original until that filename can be updated.
 
 ## References
-- Sagawa, S., Koh, P. W., Hashimoto, T. B., Liang, P. (2020). *Distributionally
-  Robust Neural Networks for Group Shifts.* ICLR.
-- Selvaraju, R. R. et al. (2017). *Grad-CAM: Visual Explanations from Deep
-  Networks via Gradient-based Localization.* ICCV.
-- Zeiler, M. D., Fergus, R. (2014). *Visualizing and Understanding
-  Convolutional Networks.* ECCV.
-- Reinhard, E. et al. (2001). *Color Transfer between Images.* IEEE CG&A.
+
+- Sagawa et al. (2020). *Distributionally Robust Neural Networks for Group Shifts.* ICLR.
+- Selvaraju et al. (2017). *Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization.* ICCV.
+- Zeiler and Fergus (2014). *Visualizing and Understanding Convolutional Networks.* ECCV.
+- Reinhard et al. (2001). *Color Transfer between Images.* IEEE CG&A.
