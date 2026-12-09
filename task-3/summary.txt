@@ -1,12 +1,15 @@
 Assignment 1 - Model Forensics: key evidence
 Customer images: correct 3/5, prediction = background type 5/5
 Grad-CAM ratio (energy on bird / bird area): Cape May Warbler 2.6, Common Tern 2.16, Slaty Backed Gull 2.93, Sooty Albatross 2.66, White Pelican 2.47
-Background only (no bird): classified by background type 5/5
+Bird-removed inputs (reflection may remain): classified by background type 5/5
+Blank controls (no bird or scene): neutral gray 128 -> landbird (P(landbird)=0.998898), bird-only fill colour -> landbird (P(landbird)=0.998888)
+Landbird findings come from one bird (Cape May Warbler); only two water backgrounds.
+Background occupies approximately 86-91% of each image; attribution shares must be area-normalised.
 ANOVA eta^2: bird 75.8% (p=9.82e-11), background 20.8% (p=1.17e-06)
 Dose-response switch points: Cape May Warbler never, Common Tern 0%, Slaty Backed Gull 60%, Sooty Albatross 70%, White Pelican 0%
-Occlusion ratio (evidence on bird / bird area): Cape May Warbler 3.13, Common Tern 2.1, Slaty Backed Gull 3.54, Sooty Albatross 1.86, White Pelican 3.07
-Evaluation shift (from swap composites): expected accuracy 50% typical -> 87.5%, 60% typical -> 90.0%, 95% typical -> 98.8%, 100% typical -> 100.0%
+Occlusion ratio (evidence on bird / bird area): Cape May Warbler 3.13, Common Tern 2.1, Slaty Backed Gull 3.54, Sooty Albatross 1.86, White Pelican 3.03
+Evaluation shift (from swap composites): expected accuracy 50% typical -> 87.5%, 95% typical -> 98.8%, 100% typical -> 100.0%
 Colour vs. texture (mean P(waterbird), all birds): water texture/water colour 0.786, water texture/none colour 0.671, water texture/land colour 0.689, land texture/land colour 0.401, land texture/none colour 0.422, land texture/water colour 0.438
 Random backgrounds (blueness vs. log-odds): Cape May Warbler rho=0.13 (p=0.3321), Common Tern rho=0.088 (p=0.5099), Slaty Backed Gull rho=0.079 (p=0.5525), Sooty Albatross rho=-0.681 (p=0.0002), White Pelican rho=-0.245 (p=0.0596)
 
-Diagnosis: the model relies partly on a spurious background correlation (water -> waterbird, land -> landbird) and recognises the background by its texture rather than its colour. Bird features dominate for typical birds; for less typical birds the background can override them.
+Diagnosis: the model relies partly on a spurious background correlation: water scenes can increase waterbird scores. A landbird output alone does not demonstrate recognition of land. Scene structure contributes beyond a simple colour cue in the tested inputs. Bird features dominate for typical birds; for less typical birds the background can override them.

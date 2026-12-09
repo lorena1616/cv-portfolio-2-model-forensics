@@ -18,6 +18,7 @@ Ground truth follows from the species in the file name; the background type
 was determined by visual inspection. Table: [`figures/task1_predictions.csv`](figures/task1_predictions.csv).
 
 ## Observations
+
 - The model is correct on 3/5 customer images, but its prediction matches
   the *background* type (water vs. land) in 5/5 images.
 - Both errors are waterbirds photographed on a land background
@@ -31,15 +32,16 @@ was determined by visual inspection. Table: [`figures/task1_predictions.csv`](fi
   minimises the average loss and does not account for subgroups.
 
 ## Hypotheses
+
 H1 - Spurious correlation (background shortcut):
-The model has learned to classify the background (water vs. land) instead
-of the bird itself. In the Waterbirds training data, bird type and
+The model may rely on the background (water vs. land) when bird features
+are insufficient. In the Waterbirds training data, bird type and
 background are strongly correlated, so the background is an easier
 predictive feature than the bird's shape or plumage.
 
 H2 - Misleading internal evaluation:
-The internal test data follows the same bird/background correlation as the
-training data. Most test images belong to the "majority" groups
+The internal test data may follow the same bird/background correlation as
+the training data. Most test images belong to the "majority" groups
 (waterbird on water, landbird on land), where the shortcut works, so the
 average per-class accuracy (99% / 98%) hides the failure on the rare
 "minority" groups (waterbird on land, landbird on water) that occur more
@@ -51,6 +53,7 @@ dark plumage, small bird size in the image) or by a general domain shift
 between the training images and real photographs, not by the background.
 
 ## Testable predictions
+
 - If H1 is true: saliency maps (Grad-CAM) highlight background regions;
   masking the bird barely changes the prediction; placing the same bird
   on a water vs. land background flips the prediction.

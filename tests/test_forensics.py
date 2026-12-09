@@ -7,6 +7,7 @@ The model test is skipped if the checkpoint is not present.
 """
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import cv2
@@ -18,6 +19,39 @@ import assignment1_model_forensics as af  # noqa: E402
 
 
 class TestStatistics(unittest.TestCase):
+    def test_logodds_preserves_saturated_scores(self):
+        class FixedModel:
+            def __call__(self, x):
+                return af.torch.tensor([[100.0, -100.0], [-30.0, 30.0]])
+
+        images = [np.zeros((224, 224, 3), dtype=np.uint8)] * 2
+        np.testing.assert_allclose(af._logodds(FixedModel(), images, "cpu"), [-200, 60])
+
+    def test_customer_comparison_uses_class_specific_background_shares(self):
+        rows = []
+        for bird, bg, correct, total in [
+            ("landbird", "land", 3, 3), ("landbird", "water", 2, 2),
+            ("waterbird", "land", 6, 12), ("waterbird", "water", 8, 8),
+        ]:
+            rows.extend({"bird_type": bird, "background_type": bg,
+                         "predicted": bird if i < correct else "landbird"}
+                        for i in range(total))
+        preds = [
+            {"true": info["label"], "background": info["background"],
+             "predicted": af.BG_TO_CLASS[info["background"]]}
+            for info in af.IMAGES.values()
+        ]
+        with patch.object(af, "save_csv"), patch.object(af, "save_figure"):
+            result = af.task2_evaluation_shift(rows, preds)
+        af.plt.close("all")
+        customer = {r["class"]: r for r in result["customer"]}
+        self.assertEqual(customer["waterbird"]["typical_share"], 0.5)
+        self.assertEqual(customer["landbird"]["typical_share"], 1.0)
+        self.assertEqual(customer["waterbird"]["composite_based_accuracy"], 0.75)
+        self.assertEqual(customer["waterbird"]["observed_accuracy"], 0.5)
+        self.assertEqual([r["typical_share"] for r in result["curve_points"]], [0.5, 0.95, 1.0])
+        self.assertNotIn("ci95_low", result["groups"][0])
+
     def test_wilson_ci_known_value(self):
         lo, hi = af.wilson_ci(5, 10)
         self.assertAlmostEqual(lo, 0.237, places=3)
